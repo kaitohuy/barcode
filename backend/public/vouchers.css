@@ -1,0 +1,251 @@
+/* Voucher Management Specific Styles */
+
+.voucher-view-container {
+    padding: 1rem;
+}
+
+/* Tabs */
+.tab-container {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 0.5rem;
+}
+
+.tab-item {
+    padding: 0.75rem 1.5rem;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--text-muted);
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.tab-item:hover {
+    color: var(--primary);
+}
+
+.tab-item.active {
+    color: var(--primary);
+}
+
+.tab-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: -0.6rem;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--primary);
+    border-radius: 10px;
+}
+
+/* Stats Summary */
+.voucher-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+}
+
+.v-stat-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.v-stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+/* Voucher Cards Grid */
+.voucher-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 2rem;
+}
+
+.voucher-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    height: 160px;
+    border: 1px solid var(--border);
+    position: relative;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.voucher-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow);
+}
+
+/* Left side of card (The "Stub") */
+.v-card-left {
+    width: 100px;
+    background: var(--primary);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    position: relative;
+}
+
+.voucher-card.fixed .v-card-left { background: #10b981; } /* Green for cash */
+.voucher-card.percent .v-card-left { background: #6366f1; } /* Indigo for % */
+.voucher-card.exhausted { opacity: 0.7; filter: grayscale(0.5); }
+
+.v-card-left::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-right: 2px dashed rgba(255, 255, 255, 0.4);
+    z-index: 10;
+}
+
+.v-value { font-size: 1.5rem; font-weight: 900; line-height: 1; }
+.v-type { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; margin-top: 5px; opacity: 0.9; }
+
+/* Right side of card */
+.v-card-right {
+    flex: 1;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.v-title { font-weight: 800; font-size: 1.05rem; color: var(--text-main); margin-bottom: 2px; }
+.v-code-tag { font-family: monospace; font-size: 1.1rem; color: var(--primary); font-weight: 900; letter-spacing: 1px; }
+
+.v-meta { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+
+/* Usage Progress Bar */
+.v-usage-container {
+    margin-top: 0.75rem;
+}
+
+.v-usage-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.v-progress-bg {
+    height: 6px;
+    background: #f1f5f9;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.v-progress-bar {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 10px;
+    transition: width 0.5s ease;
+}
+
+.voucher-card.fixed .v-progress-bar { background: #10b981; }
+
+/* Card Actions */
+.v-actions {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: flex;
+    gap: 0.25rem;
+}
+
+.v-btn-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: none;
+    background: rgba(241, 245, 249, 0.8);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.v-btn-icon:hover {
+    background: var(--primary-bg);
+    color: var(--primary);
+}
+
+.v-btn-icon.delete:hover {
+    background: #fee2e2;
+    color: #ef4444;
+}
+
+/* Modal Form Specifics */
+.voucher-form-modal {
+    max-width: 750px !important;
+    max-height: 85vh !important;
+    display: flex;
+    flex-direction: column;
+}
+
+#voucher-form {
+    overflow-y: auto;
+    flex: 1;
+    padding-bottom: 2rem;
+}
+
+.modal-actions-v2 {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    margin-top: 0 !important;
+}
+
+.v-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+}
+
+/* Ensure these apply even if other CSS is present */
+#voucher-view .v-stat-card {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+#voucher-view .v-stat-icon {
+    min-width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}

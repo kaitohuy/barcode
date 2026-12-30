@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SuperPOS | Management System</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="history.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="auth.css">
+  <link rel="stylesheet" href="loyalty.css">
+  <link rel="stylesheet" href="inventory.css">
+  <link rel="stylesheet" href="admin_extra.css">
+  <link rel="stylesheet" href="vouchers.css?v=2">
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-main">
+  <!-- Login Screen -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo"><i class="fa-solid fa-store"></i></div>
+      <h2>Chào mừng trở lại</h2>
+      <p>Đăng nhập để quản lý siêu thị của bạn</p>
+      <div class="input-group">
+        <label>Tài khoản</label>
+        <input type="text" id="login-user" placeholder="admin / cashier1">
+      </div>
+      <div class="input-group">
+        <label>Mật khẩu</label>
+        <input type="password" id="login-pass" placeholder="••••••">
+      </div>
+      <button class="btn-login" id="login-btn">ĐĂNG NHẬP HỆ THỐNG</button>
+      <div class="customer-lookup-link" id="customer-mode-btn">TRA CỨU QUYỀN LỢI KHÁCH HÀNG</div>
+    </div>
+  </div>
+
+  <!-- App Layout (Hidden until login) -->
+  <div class="app-layout" id="app-layout" style="display:none;">
+    <nav class="sidebar" id="main-sidebar">
+      <div class="sidebar-header">
+        <div class="logo-box"><i class="fa-solid fa-shopping-basket"></i></div>
+        <span class="logo-text">SuperPOS</span>
+      </div>
+      <ul class="nav-links">
+        <li class="nav-item active" data-view="pos-view"><i class="fa-solid fa-cash-register"></i><span>Bán hàng</span></li>
+        <li class="nav-item admin-only" data-view="inventory-view"><i class="fa-solid fa-boxes-stacked"></i><span>Kho hàng</span></li>
+        <li class="nav-item admin-only" data-view="transactions-view"><i class="fa-solid fa-history"></i><span>Lịch sử</span></li>
+        <li class="nav-item admin-only" data-view="dashboard-view"><i class="fa-solid fa-chart-line"></i><span>Thống kê</span></li>
+        <li class="nav-item admin-only" data-view="voucher-view"><i class="fa-solid fa-ticket"></i><span>Voucher</span></li>
+        <li class="nav-item admin-only" data-view="settings-view"><i class="fa-solid fa-cog"></i><span>Cài đặt</span></li>
+      </ul>
+      
+      <div class="sidebar-profile">
+        <div class="profile-avatar"><i class="fa-solid fa-user-tie"></i></div>
+        <div class="profile-info">
+          <span class="profile-name" id="current-user-name">Admin</span>
+          <span class="profile-role" id="current-user-role">Quản lý</span>
+        </div>
+        <div class="btn-logout" id="logout-btn" title="Đăng xuất"><i class="fa-solid fa-right-from-bracket"></i></div>
+      </div>
+    </nav>
+
+    <main class="main-content" id="main-content">
+      <div class="container">
+      <!-- POS View -->
+      <section id="pos-view" class="view active">
+        <div class="view-header">
+          <h1>Quầy thu ngân</h1>
+          <div class="switch-container">
+            <span style="font-size:0.8rem; font-weight:800; color:var(--text-muted)">CHECK GIÁ</span>
+            <label class="switch">
+              <input type="checkbox" id="mode-toggle">
+              <span class="slider"></span>
+            </label>
+            <span style="font-size:0.8rem; font-weight:800; color:var(--primary)">BÁN HÀNG</span>
+          </div>
+        </div>
+        <div class="pos-grid">
+          <div class="pos-left">
+            <div class="search-container">
+              <div class="search-box">
+                <i class="fa-solid fa-barcode"></i>
+                <input type="text" id="pos-search" placeholder="Quét mã, nhập tên hoặc SĐT khách hàng...">
+              </div>
+              <div id="search-results" class="search-results"></div>
+            </div>
+            
+            <div id="current-customer-tag" class="alert-pill" style="display:none; margin-bottom:1.5rem; background:white; border:2px solid var(--primary); padding:1rem; border-radius:16px;">
+              <div style="width:40px; height:40px; background:var(--primary-bg); color:var(--primary); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem;"><i class="fa-solid fa-user-check"></i></div>
+              <div style="flex:1; margin-left:1rem;">
+                <div style="font-size:0.75rem; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px;" id="tag-cust-tier">Hạng Đồng</div>
+                <div style="font-size:1rem; font-weight:800; color:var(--text-main)"><span id="tag-cust-name">Khách hàng</span> • <span id="tag-cust-phone" style="color:var(--text-muted); font-weight:600;">09...</span></div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Điểm tích lũy: <strong id="tag-cust-points" style="color:var(--success)">0</strong></div>
+              </div>
+              <button onclick="clearCustomer()" style="width:32px; height:32px; border-radius:50%; border:none; background:#f1f5f9; color:#64748b; cursor:pointer; transition:0.2s;"><i class="fa-solid fa-times"></i></button>
+            </div>
+
+            <div class="cart-container">
+              <div class="cart-header cart-grid-layout">
+                <span>Sản phẩm</span><span>SL</span><span>Đơn giá</span><span>Thành tiền</span><span></span>
+              </div>
+              <div id="cart-items" class="cart-items">
+                <div class="empty-cart"><i class="fa-solid fa-basket-shopping"></i><p>Quét mã hoặc tìm kiếm để bắt đầu...</p></div>
+              </div>
+            </div>
+          </div>
+          <div class="pos-right">
+            <div class="summary-card">
+              <h3 style="margin-bottom:1.5rem; display:flex; align-items:center; gap:0.5rem;"><i class="fa-solid fa-receipt" style="color:var(--primary)"></i> Chi tiết thanh toán</h3>
+              <div class="summary-row"><span>Tạm tính</span><span id="subtotal">0 đ</span></div>
+              
+              <div class="summary-row loyalty-discount-row" id="loyalty-row" style="display:none; color:var(--success); font-weight:600;">
+                <span><i class="fa-solid fa-crown" style="font-size:0.8rem;"></i> Ưu đãi (<span id="tag-tier-name">Bạc</span>)</span>
+                <span id="loyalty-discount">-0 đ</span>
+              </div>
+
+              <div class="summary-row voucher-discount-row" id="voucher-row" style="display:none; color:var(--danger); font-weight:600;">
+                <span><i class="fa-solid fa-tag" style="font-size:0.8rem;"></i> Voucher (<span id="tag-voucher-code"></span>)</span>
+                <span id="voucher-discount">-0 đ</span>
+              </div>
+
+              <div class="summary-row total" style="margin-top:1.5rem; padding-top:1.5rem; border-top:2px dashed #e2e8f0;">
+                <span>Tổng cộng</span><span id="total-amount">0 đ</span>
+              </div>
+              <button class="btn-primary" id="checkout-btn" style="height:60px; font-size:1.1rem; letter-spacing:1px;">THANH TOÁN (F9)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inventory View -->
+      <section id="inventory-view" class="view">
+        <div class="view-header">
+          <h1>Quản lý kho hàng</h1>
+          <button class="btn-primary" id="open-add-modal"><i class="fa-solid fa-plus"></i> THÊM SẢN PHẨM</button>
+        </div>
+
+        <div class="inventory-filters">
+          <div class="search-box" style="flex: 2;">
+            <i class="fa-solid fa-search"></i>
+            <input type="text" id="inv-search" placeholder="Tìm sản phẩm bằng tên hoặc mã vạch...">
+          </div>
+          <select id="inv-filter-category" class="filter-select">
+            <option value="all">Tất cả danh mục</option>
+            <option value="Nước uống">Nước uống</option>
+            <option value="Đồ ăn">Đồ ăn</option>
+            <option value="Gia dụng">Gia dụng</option>
+            <option value="Hóa mỹ phẩm">Hóa mỹ phẩm</option>
+            <option value="Khác">Khác</option>
+          </select>
+          <select id="inv-filter-stock" class="filter-select">
+            <option value="all">Tất cả trạng thái</option>
+            <option value="low">Sắp hết hàng</option>
+            <option value="out">Đã hết hàng</option>
+          </select>
+          <select id="inv-filter-sort" class="filter-select">
+            <option value="newest">Mới nhất</option>
+            <option value="price-asc">Giá thấp → cao</option>
+            <option value="price-desc">Giá cao → thấp</option>
+            <option value="stock-desc">Tồn kho nhiều nhất</option>
+          </select>
+          <button id="btn-reset-filter" class="btn-circle" title="Làm mới bộ lọc" style="width: 45px; height: 45px; border-radius: 12px; background: var(--primary-bg); color: var(--primary);">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+        </div>
+        <div id="inventory-grid" class="inventory-grid"></div>
+        <div class="pagination" id="inv_pagination"></div>
+      </section>
+
+      <!-- History View -->
+      <section id="transactions-view" class="view">
+        <div class="view-header"><h1>Lịch sử giao dịch</h1></div>
+        <div class="filter-bar advanced-filters">
+          <div class="search-box" style="flex:1.5;"><i class="fa-solid fa-receipt"></i><input type="text" id="trans-search" placeholder="Tìm theo mã đơn (#)..."></div>
+          <div class="date-range" style="display:flex; align-items:center; gap:0.5rem;">
+            <input type="date" id="trans-filter-start" title="Từ ngày">
+            <span style="color:var(--text-muted)">→</span>
+            <input type="date" id="trans-filter-end" title="Đến ngày">
+          </div>
+          <select id="trans-filter-sort">
+            <option value="newest">Mới nhất</option>
+            <option value="oldest">Cũ nhất</option>
+            <option value="price-desc">Giá cao nhất</option>
+            <option value="price-asc">Giá thấp nhất</option>
+          </select>
+        </div>
+        <div id="history-grid" class="history-grid"></div>
+        <div class="pagination" id="trans_pagination"></div>
+      </section>
+
+      <!-- Dashboard View -->
+      <section id="dashboard-view" class="view">
+        <div class="view-header">
+          <h1>Phân tích doanh thu</h1>
+          <div id="dashboard-controls" style="display:flex; align-items:center; gap:1rem;">
+            <div id="stats-date-inputs" style="display:none; align-items:center; gap:0.5rem;" class="date-range">
+              <input type="date" id="stats-start-date">
+              <span style="color:var(--text-muted)">→</span>
+              <input type="date" id="stats-end-date">
+            </div>
+            <select id="stats-filter">
+              <option value="7days">7 ngày gần nhất</option>
+              <option value="today">Hôm nay</option>
+              <option value="month">Tháng này</option>
+              <option value="quarter">Quý này</option>
+              <option value="year">Năm nay</option>
+              <option value="custom">Tùy chọn ngày...</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="alert-section" id="low-stock-alert-container" style="display:none;">
+          <h3><i class="fa-solid fa-triangle-exclamation"></i> Cảnh báo tồn kho thấp</h3>
+          <div id="low-stock-list" class="alert-list"></div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#dcfce7; color:#16a34a;"><i class="fa-solid fa-wallet"></i></div>
+            <div class="stat-info"><span>Tổng doanh thu</span><h2 id="stat-revenue">0 đ</h2></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#e0e7ff; color:#4f46e5;"><i class="fa-solid fa-bag-shopping"></i></div>
+            <div class="stat-info"><span>Số lượng đơn</span><h2 id="stat-count">0</h2></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-box"></i></div>
+            <div class="stat-info"><span>Sản phẩm sắp hết</span><h2 id="stat-low-count">0</h2></div>
+          </div>
+        </div>
+        
+        <div class="chart-container-box">
+          <div class="chart-header-info">
+            <h3>Biểu đồ tăng trưởng</h3>
+            <span id="chart-timeframe" style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Dữ liệu 7 ngày qua</span>
+          </div>
+          <div class="chart-wrapper"><canvas id="salesChart"></canvas></div>
+        </div>
+      </section>
+
+      <!-- Voucher View (Admin Only) -->
+      <section id="voucher-view" class="view">
+        <div class="view-header">
+          <h1>Quản lý Voucher</h1>
+          <button class="btn-primary" id="open-add-voucher-modal"><i class="fa-solid fa-plus"></i> TẠO MÃ MỚI</button>
+        </div>
+
+        <div class="voucher-view-container">
+          <div class="voucher-stats">
+            <div class="v-stat-card">
+              <div class="v-stat-icon" style="background:#e0e7ff; color:#4f46e5;"><i class="fa-solid fa-ticket"></i></div>
+              <div class="v-stat-info">
+                <span style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Voucher đang chạy</span>
+                <h2 id="v-stat-active-count" style="margin:0;">0</h2>
+              </div>
+            </div>
+            <div class="v-stat-card">
+              <div class="v-stat-icon" style="background:#dcfce7; color:#10b981;"><i class="fa-solid fa-piggy-bank"></i></div>
+              <div class="v-stat-info">
+                <span style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Tổng tiền đã giảm</span>
+                <h2 id="v-stat-total-saved" style="margin:0;">0 đ</h2>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-container">
+            <div class="tab-item active" data-tab="active">Đang áp dụng</div>
+            <div class="tab-item" data-tab="history">Lịch sử / Lưu trữ</div>
+          </div>
+
+          <div id="voucher-grid" class="voucher-grid">
+            <!-- Cards render here -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings View (Admin Only) -->
+      <section id="settings-view" class="view">
+        <div class="view-header"><h1>Cài đặt hệ thống</h1></div>
+        <div class="admin-tab-content">
+          <div class="settings-group">
+            <h3><i class="fa-solid fa-award"></i> Cấu hình hạng thành viên</h3>
+            <div class="settings-row">
+              <div class="input-group">
+                <label>Mốc điểm lên hạng Bạc</label>
+                <input type="number" id="set-tier-silver">
+              </div>
+              <div class="input-group">
+                <label>Mốc điểm lên hạng Vàng</label>
+                <input type="number" id="set-tier-gold">
+              </div>
+            </div>
+          </div>
+          <div class="settings-group">
+            <h3><i class="fa-solid fa-coins"></i> Tích lũy điểm</h3>
+            <div class="settings-row">
+              <div class="input-group">
+                <label>Số tiền cho 1 điểm (VNĐ)</label>
+                <input type="number" id="set-point-rate">
+              </div>
+            </div>
+          </div>
+          <button class="btn-primary" id="save-settings-btn" style="width:200px;">LƯU CÀI ĐẶT</button>
+        </div>
+      </section>
+
+      <!-- Customer Portal View -->
+      <section id="customer-portal-view" class="view" style="padding:0;">
+        <div class="customer-portal">
+          <div id="member-card-box" class="member-card">
+            <span id="portal-tier" class="tier-badge tier-bronze">Hạng Đồng</span>
+            <div class="card-main">
+              <div>
+                <h2 id="portal-name" class="customer-name">Khách hàng</h2>
+                <p id="portal-phone" class="customer-phone">09xxxxxxx</p>
+              </div>
+              <div class="points-display">
+                <span id="portal-points" class="points-value">0</span>
+                <span class="points-label">Điểm tích lũy</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="voucher-section">
+            <h3 class="section-title"><i class="fa-solid fa-gift"></i> Ví Voucher của bạn</h3>
+            <div id="portal-voucher-list" class="voucher-grid"></div>
+          </div>
+
+          <div class="history-section portal-history">
+            <h3 class="section-title"><i class="fa-solid fa-receipt"></i> Lịch sử mua sắm</h3>
+            <div id="portal-history-list" class="history-grid"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div> <!-- End .app-layout -->
+
+  <!-- Modal Tạo mới/Sửa sản phẩm - Đã Nâng Cấp -->
+  <div id="product-modal" class="modal">
+    <div class="modal-content product-form-modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Thông tin sản phẩm</h2>
+        <p>Vui lòng nhập đầy đủ thông tin bên dưới</p>
+      </div>
+      <form id="product-form">
+        <div class="form-section">
+          <div class="form-group"><label>Mã vạch (Barcode)</label><div class="input-with-icon"><i class="fa-solid fa-barcode"></i><input type="text" id="form-barcode" placeholder="Quét hoặc nhập mã..." required></div></div>
+          <div class="form-group"><label>Tên sản phẩm</label><input type="text" id="form-name" placeholder="Ví dụ: Nước suối Lavie..." required></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group"><label>Danh mục</label><select id="form-category"><option value="Nước uống">Nước uống</option><option value="Đồ ăn">Đồ ăn</option><option value="Sữa">Sữa</option><option value="Gia dụng">Gia dụng</option><option value="Khác">Khác</option></select></div>
+          <div class="form-group"><label>Đơn vị</label><select id="form-unit"><option value="Cái">Cái</option><option value="Chai">Chai</option><option value="Lon">Lon</option><option value="Gói">Gói</option><option value="Hộp">Hộp</option><option value="Kg">Kg</option><option value="Túi">Túi</option></select></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group"><label>Giá bán (VNĐ)</label><input type="number" id="form-price" required></div>
+          <div class="form-group"><label>Số lượng kho</label><input type="number" id="form-stock" required></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group"><label>Mức báo động kho</label><input type="number" id="form-min-stock" value="5"></div>
+          <div class="form-group"><label>URL Hình ảnh</label><input type="text" id="form-image" placeholder="https://..."></div>
+        </div>
+
+        <div class="modal-actions-v2">
+          <button type="button" class="btn-cancel" id="close-modal">HỦY BỎ</button>
+          <button type="submit" class="btn-save">LƯU SẢN PHẨM</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Voucher -->
+  <div id="voucher-modal" class="modal">
+    <div class="modal-content product-form-modal voucher-form-modal">
+      <div class="modal-header">
+        <h2 id="v-modal-title">Cấu hình Voucher</h2>
+        <p>Thiết lập mã giảm giá cho khách hàng</p>
+      </div>
+      <form id="voucher-form">
+        <div class="form-section" style="padding: 2.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
+          <div class="form-row">
+            <div class="form-group"><label>Mã Voucher (Code)</label><input type="text" id="v-form-code" placeholder="Ví dụ: GIAM50K" required></div>
+            <div class="form-group"><label>Tiêu đề</label><input type="text" id="v-form-title" placeholder="Ví dụ: Giảm giá hè" required></div>
+          </div>
+          
+          <div class="form-group"><label>Mô tả chi tiết</label><input type="text" id="v-form-desc" placeholder="Ví dụ: Áp dụng cho đơn hàng từ 500k..."></div>
+
+          <div class="v-form-grid">
+            <div class="form-group">
+              <label>Loại giảm giá</label>
+              <select id="v-form-type">
+                <option value="fixed">Số tiền cố định (VNĐ)</option>
+                <option value="percent">Phần trăm (%)</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Giá trị giảm</label><input type="number" id="v-form-value" required></div>
+          </div>
+
+          <div class="v-form-grid">
+            <div class="form-group"><label>Chi tiêu tối thiểu</label><input type="number" id="v-form-min" value="0"></div>
+            <div class="form-group"><label>Giảm tối đa (nếu là %)</label><input type="number" id="v-form-max-discount" placeholder="Không giới hạn"></div>
+          </div>
+
+          <div class="v-form-grid">
+            <div class="form-group"><label>Tổng số lượng phát hành</label><input type="number" id="v-form-limit" value="100"></div>
+            <div class="form-group"><label>Ngày hết hạn</label><input type="date" id="v-form-expiry"></div>
+          </div>
+
+          <div class="modal-actions-v2">
+            <button type="button" class="btn-cancel" id="close-voucher-modal">HỦY BỎ</button>
+            <button type="submit" class="btn-save">LƯU VOUCHER</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Khách hàng mới -->
+  <div id="customer-modal" class="modal">
+    <div class="modal-content product-form-modal">
+      <div class="modal-header">
+        <h2 id="c-modal-title">Đăng ký khách hàng mới</h2>
+        <p>Thêm khách hàng vào hệ thống để tích điểm</p>
+      </div>
+      <form id="customer-form">
+        <div class="form-section" style="padding: 2.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
+          <div class="form-group">
+            <label>Số điện thoại (SĐT)</label>
+            <input type="text" id="c-form-phone" placeholder="Ví dụ: 0912345678" required>
+          </div>
+          <div class="form-group">
+            <label>Họ và tên</label>
+            <input type="text" id="c-form-name" placeholder="Ví dụ: Nguyễn Văn A" required>
+          </div>
+          <div class="modal-actions-v2">
+            <button type="button" class="btn-cancel" id="close-customer-modal">HỦY BỎ</button>
+            <button type="submit" class="btn-save">ĐĂNG KÝ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="payment-modal" class="modal">
+    <div class="modal-content payment-modal-content">
+      <h2>Xác nhận thanh toán</h2>
+      <div class="qr-preview"><img id="payment-qr" src=""></div>
+      <div class="payment-summary">
+        <span>Tổng cộng cần thu:</span>
+        <h1 id="payment-total">0 đ</h1>
+      </div>
+      <button class="btn-confirm" id="confirm-payment-btn">XÁC NHẬN ĐÃ NHẬN TIỀN</button>
+      <button class="btn-link" onclick="document.getElementById('payment-modal').classList.remove('active')">Quay lại</button>
+    </div>
+  </div>
+
+  <div id="trans-detail-modal" class="modal">
+    <div class="modal-content history-detail-modal">
+      <div class="detail-header">
+        <h2 id="detail-trans-id">Chi tiết hóa đơn</h2>
+        <p id="detail-trans-date" style="color:var(--text-muted); font-size:0.9rem;"></p>
+      </div>
+      <div id="trans-items-list" class="item-list-container">
+        <!-- Items render here -->
+      </div>
+      <div class="detail-footer">
+        <span class="detail-total-label">TỔNG CỘNG</span>
+        <span id="detail-total-amount" class="detail-total-value">0 đ</span>
+      </div>
+      <div class="modal-actions-v2" style="margin-top:2.5rem;">
+        <button class="btn-cancel close-trans-modal" style="flex:1;">ĐÓNG CỬA SỔ</button>
+      </div>
+    </div>
+  </div>
+  <div id="confirm-modal" class="modal">
+    <div class="modal-content" style="max-width: 400px; padding: 2.5rem; text-align: center;">
+      <div style="width: 60px; height: 60px; background: #fff7ed; color: #f97316; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1.5rem;">
+        <i class="fa-solid fa-circle-question"></i>
+      </div>
+      <h2 id="confirm-title" style="margin-bottom: 0.5rem;">Xác nhận</h2>
+      <p id="confirm-msg" style="color: var(--text-muted); margin-bottom: 2rem; font-weight: 500;">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+      <div class="modal-actions-v2">
+        <button class="btn-cancel" id="btn-confirm-no" style="flex: 1;">HỦY BỎ</button>
+        <button class="btn-save" id="btn-confirm-yes" style="flex: 1; background: var(--primary);">ĐỒNG Ý</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="prompt-modal" class="modal">
+    <div class="modal-content" style="max-width: 450px; padding: 2.5rem;">
+      <div style="width: 60px; height: 60px; background: #e0e7ff; color: #4f46e5; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1.5rem;">
+        <i class="fa-solid fa-search"></i>
+      </div>
+      <h2 id="prompt-title" style="margin-bottom: 0.5rem; text-align: center;">Tra cứu</h2>
+      <p id="prompt-msg" style="color: var(--text-muted); margin-bottom: 1.5rem; font-weight: 500; text-align: center;"></p>
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <input type="text" id="prompt-input" style="width: 100%; padding: 1rem; font-size: 1.1rem; border: 1px solid var(--border); border-radius: 12px; text-align: center;" placeholder="...">
+      </div>
+      <div class="modal-actions-v2">
+        <button class="btn-cancel" id="btn-prompt-cancel" style="flex: 1;">HỦY BỎ</button>
+        <button class="btn-save" id="btn-prompt-ok" style="flex: 1; background: var(--primary);">TIẾP TỤC</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Identity Barcode Modal -->
+  <div id="identity-modal" class="modal">
+    <div class="modal-content" style="max-width: 450px; padding: 2.5rem; text-align: center;">
+      <h2 id="id-modal-title" style="margin-bottom: 0.5rem;">Mã xác nhận</h2>
+      <p id="id-modal-msg" style="color: var(--text-muted); margin-bottom: 2rem;">Vui lòng đưa mã này cho nhân viên quét</p>
+      
+      <div style="background: white; padding: 1.5rem; border-radius: 16px; border: 2px solid var(--border); margin-bottom: 2rem;">
+        <svg id="identity-barcode" style="max-width: 100%;"></svg>
+        <div id="identity-text" style="margin-top: 0.5rem; font-family: monospace; font-weight: 700; color: var(--primary);"></div>
+      </div>
+
+      <button class="btn-primary" onclick="document.getElementById('identity-modal').classList.remove('active')" style="width: 100%; justify-content: center;">
+        ĐÓNG
+      </button>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

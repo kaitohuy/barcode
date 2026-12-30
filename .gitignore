@@ -1,0 +1,17 @@
+# Secrets & Environment
+.env
+firmware/config.h
+
+# Dependencies & Build Artifacts
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# OS & IDE & Backups
+.DS_Store
+Thumbs.db
+*.zip
+*.log
