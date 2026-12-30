@@ -2,9 +2,11 @@
 
 Hệ thống quét mã vạch đa kênh kết hợp **Đầu đọc nhúng phần cứng (ESP32 + UART + OLED)** và **Module Thị giác máy (Python + OpenCV + pyzbar)** kết nối đồng bộ thời gian thực về **Supermarket POS Backend (Node.js + Express + PostgreSQL + SSE)**.
 
-## Minh họa Vision Barcode Decoder (Chạy thực tế)
+## Minh họa Giao diện POS & Vision Barcode Decoder
 
-![Vision Barcode Scanner Live](docs/images/vision_scanner_live.png)
+| Web POS Dashboard (`backend/public/`) | Vision Barcode Decoder (`vision_scanner/`) |
+| :---: | :---: |
+| ![POS Web UI](docs/images/pos_ui_live.png) | ![Vision Barcode Decoder](docs/images/vision_scanner_demo.jpg) |
 
 ## Kiến trúc hệ thống
 
